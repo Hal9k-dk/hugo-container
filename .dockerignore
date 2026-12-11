@@ -3,4 +3,5 @@
 !entrypoint.sh
 !deploy-site
 !nginx.conf
+!language.js
 !sshd_config

@@ -14,7 +14,7 @@ FROM alpine:3.22
 
 COPY --from=hugo-build /go/bin/hugo /usr/local/bin/hugo
 RUN apk add --no-cache \
-      bash ca-certificates coreutils findutils git git-lfs libstdc++ nginx openssh-server \
+      bash ca-certificates coreutils findutils git git-lfs libstdc++ nginx nginx-mod-http-js openssh-server \
       openssh-client su-exec tzdata util-linux \
     && adduser -D -h /home/deploy -s /bin/bash deploy \
     && passwd -d deploy \
@@ -22,6 +22,7 @@ RUN apk add --no-cache \
     && git lfs install --system
 
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY language.js /etc/nginx/language.js
 COPY sshd_config /etc/ssh/sshd_config
 COPY entrypoint.sh deploy-site /usr/local/bin/
 RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/local/bin/deploy-site
