@@ -2,9 +2,9 @@
 
 ## Intent
 
-At the container's exact `/` route, send visitors to `/da/` or `/en/` using
-their `Accept-Language` preferences. Keep direct language-prefixed URLs
-unchanged.
+Serve the Danish site at `/`. When a browser prefers English, redirect `/` to
+`/en/`; every other visitor receives the Danish root page. Keep language-prefixed
+URLs unchanged, and do not publish or redirect `/da/`.
 
 ## Decisions
 
@@ -13,15 +13,14 @@ unchanged.
 - Parse language tags and q-values with Nginx's `nginx-mod-http-js` (njs).
   Prefer the supported language with the highest positive q-value; use header
   order to break ties. Treat regional tags such as `en-US` as `en`.
-- Default to Danish when the header is empty, unsupported, or has no supported
-  language with positive quality.
+- Redirect only when the preferred language is English. Danish, unsupported, and
+  empty preferences serve the Danish root page.
 - Return a temporary `302`, preserve the query string, emit
   `Vary: Accept-Language` and `Cache-Control: no-store`, and use a relative
   `Location` so HTTPS reverse proxies do not downgrade the redirect.
 - Validate the behavior in a disposable Alpine 3.22 Nginx instance before
   changing the application image.
-- Keep the Hugo root chooser as a fallback for direct static/Hugo preview;
-  the container's exact `/` Nginx location takes precedence in production.
+- The site publishes Danish at the root; no chooser page and no `/da/` tree exist.
 
 ## Approaches
 
@@ -34,7 +33,7 @@ unchanged.
 
 ## Non-goals
 
-- No redirect for `/da/...` or `/en/...`.
+- No redirect or trailing alias for `/da/...`; it is not a published path.
 - No TLS, reverse-proxy, deploy-pipeline, translation, or article-content changes.
 - No production-container run or deployment as part of this change.
 

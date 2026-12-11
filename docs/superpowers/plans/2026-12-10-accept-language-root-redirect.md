@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Redirect only `/` to `/da/` or `/en/` using the request's supported `Accept-Language` preference.
+**Goal:** Serve Danish at `/`, redirect English-preferring visitors to `/en/`, and keep old Danish URLs untouched.
 
-**Architecture:** Nginx uses njs to parse language tags and q-values, then returns a temporary relative redirect. A disposable Alpine 3.22 Nginx test image exercises the real `nginx.conf` and parser without starting the Hugo application container.
+**Architecture:** Nginx uses njs to parse language tags and q-values. Only an English preference produces a redirect; all other requests serve the Danish root file. A disposable Alpine 3.22 Nginx test image exercises the real `nginx.conf` and parser without starting the Hugo application container.
 
 **Tech Stack:** Nginx on Alpine 3.22, `nginx-mod-http-js`, njs, Python standard library, Podman or Docker for the isolated test.
 
@@ -12,18 +12,19 @@
 
 ## Global Constraints
 
-- Only exact `/` is negotiated. Direct `/da/...` and `/en/...` requests are never redirected.
-- Recognize `da`/`da-*` and `en`/`en-*`; choose highest positive q-value, breaking ties by header order; default to Danish.
+- Only exact `/` is negotiated. Direct `/en/...` and all old Danish paths are never redirected.
+- Redirect to `/en/` only when English is the preferred supported language; otherwise serve the Danish root.
 - Redirect with status 302, preserve query strings, and emit `Vary: Accept-Language` plus `Cache-Control: no-store`.
 - Emit a relative `Location` to avoid redirecting HTTPS visitors back to HTTP behind the external proxy.
+- `/da/` is neither published nor redirected.
 - Do not deploy or modify the external HTTPS proxy.
 
 ## Review Focus
 
 - q-values override header order when they differ; equal q-values keep header order.
-- Regional tags, unsupported tags, q=0, malformed/empty headers choose a supported language or Danish fallback.
-- Requests to `/da/` and `/en/` serve their pages unchanged regardless of the header.
-- Query strings survive `/` redirects; redirect responses are non-cacheable and vary by `Accept-Language`.
+- Regional tags, unsupported tags, q=0, malformed/empty headers serve Danish instead of redirecting.
+- Old Danish paths such as `/kitchenscale/` are served unchanged; `/da/` 404s.
+- Query strings survive `/` redirects; root responses vary by `Accept-Language` and are non-cacheable.
 - The isolated test uses the same Alpine 3.22 Nginx packages as the application image, but never starts the application container or touches its data volume.
 
 ---
